@@ -33,6 +33,12 @@
    can't, because fixed elements are clipped by the viewport, not the body.
    clip (not hidden) creates no scroll container, so ScrollSmoother + sticky
    are unaffected. Kills phantom horizontal scroll on small phones. */
+/* build-time SEO snapshot inside #root (scripts/prerender-seo.mjs) — shown
+   only until React mounts and replaces it */
+.seo-shell { max-width: 1100px; margin: 0 auto; padding: 120px 24px 60px; color: var(--bone-dim); font-size: 15px; line-height: 1.6; }
+.seo-shell a { color: var(--bone); }
+.seo-shell img { max-width: 320px; height: auto; display: block; margin: 16px 0; }
+.seo-shell h1 { font-size: 32px; margin: 18px 0 8px; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; overflow-x: clip; color-scheme: dark; }
 
 /* film grain — the analog texture that separates a designed site from a template */

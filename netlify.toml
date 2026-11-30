@@ -17,10 +17,25 @@
   status = 301
   force = true
 
-# SPA fallback — React Router owns all routes
+# Real pages are prerendered per route at build (scripts/prerender-seo.mjs →
+# dist/shop.html, dist/product/<handle>.html …) and served before these
+# rules. A product or collection URL with no file doesn't exist: answer 404
+# (so Google drops it) while the app still renders its not-found page.
+[[redirects]]
+  from = "/product/*"
+  to = "/app.html"
+  status = 404
+
+[[redirects]]
+  from = "/collection/*"
+  to = "/app.html"
+  status = 404
+
+# SPA fallback — React Router owns all other routes. app.html is the
+# untouched template (index.html is now the prerendered homepage).
 [[redirects]]
   from = "/*"
-  to = "/index.html"
+  to = "/app.html"
   status = 200
 
 [[headers]]

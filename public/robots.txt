@@ -3,5 +3,7 @@ Allow: /
 Disallow: /admin
 Disallow: /cart
 Disallow: /thanks
+Disallow: /order-status
+Disallow: /unsubscribe
 
 Sitemap: https://darkdivine.store/sitemap.xml

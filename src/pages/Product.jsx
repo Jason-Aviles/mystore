@@ -17,6 +17,7 @@ import { SHOPIFY_RATING_COUNTS, productAvg, REVIEW_PROVENANCE } from '../lib/rev
 import { saveEmailSignup } from '../lib/marketing';
 import { metaTrack } from '../lib/meta';
 import { fetchDemand, MIN_SHOW } from '../lib/demand';
+import { productLd } from '../lib/seo';
 import { isMadeToOrder, shipWindowText, productionStartText, closesText, opensText, campaignLive, depositTerms, saveOrderRef, unlockCode } from '../lib/preorder';
 import { supabase, hasSupabase } from '../lib/supabase';
 
@@ -75,44 +76,26 @@ export default function Product() {
   /* JSON-LD product schema → star ratings + price shown in Google results */
   useEffect(() => {
     if (!p) return;
+    // replaces the build-time snapshot (same id) with live stock state
+    document.getElementById('seo-product-ld')?.remove();
     const el = document.createElement('script');
     el.type = 'application/ld+json';
+    el.id = 'seo-product-ld';
     const count = SHOPIFY_RATING_COUNTS[p.handle] || 0;
-    el.textContent = JSON.stringify({
-      '@context': 'https://schema.org',
-      '@type': 'Product',
-      name: p.title,
-      description: p.sub,
-      image: p.images.map((src) => new URL(src, window.location.origin).href),
-      brand: { '@type': 'Brand', name: 'Dark Divine' },
-      offers: {
-        '@type': 'Offer',
-        price: p.price.toFixed(2),
-        priceCurrency: 'USD',
-        // availability mirrors REAL state — Google must never be told a
-        // sold-out run is in stock, or a preorder ships immediately
-        // (a closed preorder can't be bought; a released drop's pieces are stock;
-        // any other drop's piece is made to order, current campaign or not)
-        availability: soldOut(p) || preorderState(p) === 'closed' ? 'https://schema.org/OutOfStock'
-          : (isMadeToOrder(p, campaignStates) ? 'https://schema.org/PreOrder' : 'https://schema.org/InStock'),
-        url: window.location.href,
-      },
-      ...(count > 0 && {
-        aggregateRating: {
-          '@type': 'AggregateRating',
-          ratingValue: productAvg(p.handle),
-          reviewCount: count,
-        },
-      }),
-    });
+    // availability mirrors REAL state — Google must never be told a sold-out
+    // run is in stock, or a preorder ships immediately (a closed preorder
+    // can't be bought; a released drop's pieces are stock; any other drop's
+    // piece is made to order, current campaign or not)
+    const availability = soldOut(p) || preorderState(p) === 'closed' ? 'OutOfStock'
+      : isMadeToOrder(p, campaignStates) ? 'PreOrder' : 'InStock';
+    el.textContent = JSON.stringify(productLd(p, { availability, rating: count > 0 ? { value: productAvg(p.handle), count } : null }));
     document.head.appendChild(el);
     return () => el.remove();
   }, [p?.handle, preorderState, campaignStates]);
 
   useEffect(() => {
     if (p) {
-      markViewed(p.handle);
-      document.title = `${p.title} — DARK DIVINE`;
+      markViewed(p.handle); // <title> comes from useSeo (Layout)
       metaTrack('ViewContent', { content_ids: [p.handle], content_name: p.title, value: p.price, currency: 'USD' });
     }
     setImgIdx(0); setImgOverride(null); setSel1(null); setSel2(null); setBisDone(false);

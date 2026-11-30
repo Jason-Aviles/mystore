@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run test:media && npm run test:notifications && npm run test:homepage && vite build",
+    "build": "npm run test:media && npm run test:notifications && npm run test:homepage && vite build && node scripts/prerender-seo.mjs",
     "preview": "vite preview",
     "test:media": "node --test scripts/media-integrity.test.mjs scripts/media-compatibility.test.mjs",
     "test:notifications": "node --test scripts/owner-sale-alert.test.mjs",

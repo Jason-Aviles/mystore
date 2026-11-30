@@ -32,11 +32,12 @@ let tabFxArmed = false;
 function armTabFx() {
   if (tabFxArmed) return;
   tabFxArmed = true;
-  const base = document.title;
+  let base = document.title;
   let timer;
   document.addEventListener('visibilitychange', () => {
     clearInterval(timer);
     if (document.hidden) {
+      base = document.title; // the CURRENT page's title, restored on return
       const msg = 'YOU LEFT THE DARKNESS… ⛧ DARK DIVINE ⛧ ';
       let i = 0;
       timer = setInterval(() => {

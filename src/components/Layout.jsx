@@ -10,6 +10,7 @@ import SocialProof from './SocialProof';
 import QuickView from './QuickView';
 import { Preloader, Cursor } from './MotionLayer';
 import usePageMotion from '../hooks/usePageMotion';
+import useSeo from '../hooks/useSeo';
 import MotionControl from './MotionControl';
 import { BoilDefs } from './HandMade';
 import PreviewBar from './PreviewBar';
@@ -21,6 +22,7 @@ export default function Layout() {
   const { unlocked, toast, loading, CONFIG, products, isPreorder, motionPaused } = useStore();
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
+  useSeo(pathname, products, loading); // title, description, canonical, social cards, JSON-LD
   // owner preview: darkdivine.store/?gate always shows the gate, even after
   // unlock; entering/guest-skipping dismisses the preview like a real visit
   const [preview, setPreview] = useState(() => new URLSearchParams(window.location.search).has('gate'));
