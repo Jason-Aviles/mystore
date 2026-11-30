@@ -16,7 +16,7 @@ import { normalizeMediaUrl } from '../src/lib/media.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
-const readJson = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/^﻿/, ''));
+const readJson = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/^\uFEFF/, ''));
 
 function env(key) {
   if (process.env[key]) return process.env[key];
@@ -81,10 +81,18 @@ function rating(handle) {
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const money = (n) => `$${Number(n).toFixed(2)}`;
 
+// ownership tags for Google Search Console / Bing Webmaster Tools — set the
+// codes as Netlify env vars; nothing is printed when they're unset
+const VERIFY = [
+  ['google-site-verification', env('GOOGLE_SITE_VERIFICATION')],
+  ['msvalidate.01', env('BING_SITE_VERIFICATION')],
+].filter(([, v]) => v);
+
 function headTags(m, extraLd) {
   const url = abs(m.path); const image = abs(m.image);
   const graph = { '@context': 'https://schema.org', '@graph': m.ld || [] };
   return [
+    ...VERIFY.map(([n, v]) => `<meta name="${n}" content="${esc(v)}" />`),
     `<title>${esc(m.title)}</title>`,
     `<meta name="description" content="${esc(m.description)}" />`,
     `<meta name="robots" content="${m.noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large'}" />`,
@@ -133,9 +141,12 @@ ${Array.isArray(p.includes) && p.includes.length ? `<ul>${p.includes.map((i) => 
   return `<div class="seo-shell">${NAV}<main>${main}</main></div>`;
 }
 
-const template = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
+// re-runs start from the untouched template (vite build empties dist, so a
+// leftover app.html is always this build's)
+const APP = path.join(DIST, 'app.html');
+const template = fs.readFileSync(fs.existsSync(APP) ? APP : path.join(DIST, 'index.html'), 'utf8');
 // the SPA fallback keeps the untouched template (homepage tags, empty root)
-fs.writeFileSync(path.join(DIST, 'app.html'), template);
+if (!fs.existsSync(APP)) fs.writeFileSync(APP, template);
 const stripped = template
   .replace(/<title>[\s\S]*?<\/title>\s*/, '')
   .replace(/<meta name="description"[^>]*>\s*/, '')
@@ -170,4 +181,32 @@ fs.writeFileSync(path.join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="
 ${urls.join('\n')}
 </urlset>
 `);
-console.log(`prerender-seo: ${routes.length} pages + sitemap (${urls.length} URLs)`);
+// llms.txt — a plain summary AI assistants and AI search read to describe
+// the brand accurately (and link to the right pages)
+const llms = [
+  `# ${BRAND}`,
+  '',
+  '> Dark Divine (also written DarkDivine) is a limited-run streetwear clothing brand. Official store: https://darkdivine.store. Every colorway is cut in one run, released in a drop, and never restocked.',
+  '',
+  'Not to be confused with the hard-rock band or the novels of the same name.',
+  '',
+  '## Shop',
+  ...indexablePaths(products).filter((r) => r.startsWith('/product/')).map((r) => {
+    const p = products.find((x) => `/product/${x.handle}` === r);
+    return `- [${p.title}](${SITE_URL}${r}): ${metaFor(r, products).description} Price: ${money(p.price)}.`;
+  }),
+  '',
+  '## Collections',
+  ...Object.entries(COLLECTIONS).map(([s, c]) => `- [${c.name}](${SITE_URL}/collection/${s}): ${c.description}`),
+  '',
+  '## Help',
+  `- [Size guide](${SITE_URL}/size-guide)`,
+  `- [Shipping policy](${SITE_URL}/shipping): ships to the US and Canada; free US shipping over $100.`,
+  `- [Returns & refunds](${SITE_URL}/refunds)`,
+  `- [Contact](${SITE_URL}/contact): contact@darkdivine.store`,
+  `- Instagram: https://instagram.com/darkdivine.official`,
+  '',
+].join('\n');
+fs.writeFileSync(path.join(DIST, 'llms.txt'), llms);
+
+console.log(`prerender-seo: ${routes.length} pages + sitemap (${urls.length} URLs) + llms.txt`);

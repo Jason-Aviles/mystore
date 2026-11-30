@@ -14,7 +14,8 @@
     "import:shopify": "node scripts/import-shopify.mjs",
     "import:reviews": "node scripts/import-reviews.mjs",
     "secrets:paypal": "node scripts/set-paypal-secrets.mjs",
-    "deploy:shipping": "node scripts/deploy-shipping.mjs"
+    "deploy:shipping": "node scripts/deploy-shipping.mjs",
+    "seo:indexnow": "node scripts/indexnow.mjs"
   },
   "dependencies": {
     "@google/model-viewer": "^4.3.1",

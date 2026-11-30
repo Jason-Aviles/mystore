@@ -118,6 +118,8 @@ export default function Home() {
           </div>
           <div className="hs-kinetic">
             <h1 className="hs-title hand" aria-label={HOME.heroBrandTitle.replace('|', ' ')} style={{ width: `min(${heroBrand.size}vw, 1180px)` }}>
+              {/* the wordmark is artwork — search engines need the brand as TEXT in the h1 */}
+              <span className="visually-hidden">Dark Divine — limited-run streetwear clothing</span>
               {heroBrand.show && (heroBrand.mark === 'wordmark' ? (
                 <>
                   <span className="line"><span className="w"><HandWordmark half="left" reveal="now" delay={0.55} decorative /></span></span>

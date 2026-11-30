@@ -46,6 +46,9 @@ export default function Footer() {
             <h4 data-fx="venomDrip">Shop</h4>
             <Link to="/shop">Shop all</Link>
             {CONFIG.dropMode !== false && <Link to="/drop">{CONFIG.dropNavLabel || 'The Drop'}</Link>}
+            <Link to="/collection/bundle">Bundle sets</Link>
+            <Link to="/collection/jersey">Jerseys</Link>
+            <Link to="/collection/pants">Pants</Link>
             <Link to="/collection/essentials">Core essentials</Link>
             <Link to="/size-guide">Size guide</Link>
           </div>

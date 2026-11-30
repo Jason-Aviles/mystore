@@ -5,6 +5,10 @@
 
 export const SITE_URL = 'https://darkdivine.store';
 export const BRAND = 'Dark Divine';
+// every way people type the name — tells Google these all mean this store
+export const BRAND_ALT = ['DarkDivine', 'Dark Divine Clothing', 'Dark Divine Streetwear', 'darkdivine.store'];
+const SLOGAN = 'Illuminate The Darkness Within';
+const BRAND_DESC = 'Dark Divine is a limited-run streetwear clothing brand: serpent 00 mesh jerseys, nylon track pants, hoodies and matching sets, cut in small numbers and never restocked.';
 const DEFAULT_IMAGE = '/media/editorial/pendant-graded-1.webp';
 const LOGO = '/media/brand/web-app-manifest-512x512.png';
 const INSTAGRAM = 'https://instagram.com/darkdivine.official';
@@ -16,7 +20,7 @@ export const NOINDEX = ['/cart', '/thanks', '/order-status', '/unsubscribe'];
 
 export const PAGES = {
   '/': {
-    title: 'Dark Divine | Limited-Run Streetwear Jerseys & Hoodies',
+    title: 'Dark Divine Clothing | Limited-Run Streetwear & Jerseys',
     description: 'Limited-run streetwear: mesh jerseys, nylon pants, hoodies and matching sets, cut in small numbers and never restocked. Free US shipping over $100.',
   },
   '/shop': {
@@ -106,13 +110,14 @@ export function productMeta(p) {
 
 export function organizationLd() {
   return {
-    '@type': 'Organization', '@id': `${SITE_URL}/#org`, name: BRAND, url: SITE_URL + '/',
-    logo: abs(LOGO), email: EMAIL, sameAs: [INSTAGRAM],
+    '@type': ['Organization', 'Brand'], '@id': `${SITE_URL}/#org`, name: BRAND, alternateName: BRAND_ALT,
+    url: SITE_URL + '/', logo: abs(LOGO), image: abs(DEFAULT_IMAGE), slogan: SLOGAN, description: BRAND_DESC,
+    email: EMAIL, sameAs: [INSTAGRAM],
   };
 }
 
 export function websiteLd() {
-  return { '@type': 'WebSite', '@id': `${SITE_URL}/#site`, name: BRAND, url: SITE_URL + '/', publisher: { '@id': `${SITE_URL}/#org` } };
+  return { '@type': 'WebSite', '@id': `${SITE_URL}/#site`, name: BRAND, alternateName: BRAND_ALT, url: SITE_URL + '/', publisher: { '@id': `${SITE_URL}/#org` } };
 }
 
 export function breadcrumbLd(items) {
@@ -141,7 +146,7 @@ export function productLd(p, { availability = 'InStock', rating = null } = {}) {
     sku: p.handle,
     category: p.collection || CATEGORY_WORD[p.category] || 'Streetwear',
     image: (p.images || []).slice(0, 6).map(abs),
-    brand: { '@type': 'Brand', name: BRAND },
+    brand: { '@type': 'Brand', '@id': `${SITE_URL}/#org`, name: BRAND },
     offers: {
       '@type': 'Offer',
       url: abs(meta.path),
