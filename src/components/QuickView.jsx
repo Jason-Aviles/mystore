@@ -70,7 +70,9 @@ export default function QuickView() {
     }
     const res = addToCart(p.handle, selection[0], selection[1]);
     if (!res.ok) {
-      showToast(res.reason === 'maxed' ? `That's all ${res.available} in your cart already` : 'That size just sold out');
+      showToast(res.reason === 'maxed' ? `That's all ${res.available} in your cart already`
+        : res.reason === 'preorder_closed' ? 'This preorder has closed'
+          : res.reason === 'preorder_soon' ? "This preorder hasn't opened yet" : 'That size just sold out');
       return;
     }
     showToast(res.capped ? 'Added — that was the last one' : 'Added to cart');

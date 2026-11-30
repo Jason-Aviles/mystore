@@ -649,18 +649,22 @@ export default function usePageMotion(ready, motionPaused = false) {
         const gy = gsap.quickTo(glare, 'yPercent', { duration: 0.4, ease: 'power2.out' });
         gsap.set(media, { transformPerspective: 700 });
 
+        // media is pointer-events:none (clicks fall through to the card's
+        // stretched link), so the CARD hears the pointer; tilt only over media
+        const card = media.closest('.pcard') || media;
         const onMove = (e) => {
           const r = media.getBoundingClientRect();
           const px = (e.clientX - r.left) / r.width - 0.5;
           const py = (e.clientY - r.top) / r.height - 0.5;
+          if (Math.abs(px) > 0.5 || Math.abs(py) > 0.5) { onLeave(); return; }
           rx(-py * 12); ry(px * 14);
           gx(px * 120); gy(py * 120);
           glare.style.opacity = 1;
         };
-        const onLeave = () => { rx(0); ry(0); glare.style.opacity = 0; };
-        media.addEventListener('mousemove', onMove);
-        media.addEventListener('mouseleave', onLeave);
-        cleanups.push(() => { media.removeEventListener('mousemove', onMove); media.removeEventListener('mouseleave', onLeave); glare.remove(); });
+        function onLeave() { rx(0); ry(0); glare.style.opacity = 0; }
+        card.addEventListener('mousemove', onMove);
+        card.addEventListener('mouseleave', onLeave);
+        cleanups.push(() => { card.removeEventListener('mousemove', onMove); card.removeEventListener('mouseleave', onLeave); glare.remove(); });
       });
 
       /* ---- sticky panels: CSS position:sticky is dead inside

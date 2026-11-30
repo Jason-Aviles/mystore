@@ -12,7 +12,7 @@ import { Lock } from './Icons';
 export default function CartDrawer() {
   const {
     cart, byHandle, money, setQty, removeLine, cartTotal, cartOpen, setCartOpen, CONFIG, products, showToast,
-    campaign, isPreorder,
+    campaign, isPreorder, preorderState,
   } = useStore();
   const nav = useNavigate();
   const drawerRef = useRef(null);
@@ -124,11 +124,14 @@ export default function CartDrawer() {
             const q = variantQty(p, l.o1, l.o2 || '');
             return (
               <div className="cart-item" key={l.key}>
-                <Link to={`/product/${p.handle}`} onClick={() => setCartOpen(false)}><img src={p.images[0]} alt="" /></Link>
+                <Link to={`/product/${p.handle}`} aria-label={p.title} onClick={() => setCartOpen(false)}><img src={p.images[0]} alt="" /></Link>
                 <div>
                   <div className="t">{p.title}</div>
                   <div className="v">{p.optionNames[0]}: {l.o1}{l.o2 ? ` · ${p.optionNames[1]}: ${l.o2}` : ''}</div>
-                  {isPreorder(p) && (
+                  {preorderState(p) && (
+                    <div className="v line-warn" role="status">{preorderState(p) === 'soon' ? "This preorder hasn't opened yet" : 'This preorder has closed'} — remove it to check out</div>
+                  )}
+                  {isPreorder(p) && !preorderState(p) && (
                     <div className="v preorder-note">Preorder — made after the preorder closes{shipWindowText(campaign, p) ? ` · est. ship ${shipWindowText(campaign, p)}` : ''}</div>
                   )}
                   {q === 0

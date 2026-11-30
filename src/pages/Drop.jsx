@@ -4,7 +4,7 @@ import ProductCard from '../components/ProductCard';
 import Countdown from '../components/Countdown';
 import Reveal from '../components/Reveal';
 import NextDrop from '../components/NextDrop';
-import { DROP_STATUS_LABEL } from '../lib/preorder';
+import { DROP_STATUS_LABEL, effectiveStatus } from '../lib/preorder';
 import BrandMark from '../components/BrandMark';
 
 /* With a FEATURED drop (admin → Drops → Feature), this page is that drop's
@@ -16,14 +16,16 @@ export default function Drop() {
   if (CONFIG.dropMode === false) return <Navigate to="/shop" replace />;
 
   const dropPieces = featuredDrop ? products.filter((p) => p.campaignId === featuredDrop.id) : [];
+  const status = effectiveStatus(featuredDrop); // live past its close date reads as closed
   const eyebrow = featuredDrop
-    ? ({ coming_soon: 'Coming Soon', live: featuredDrop.access_required === false ? 'Preorder Open' : 'Private Preorder', released: 'Out Now', closed: 'Preorder Closed' }[featuredDrop.status] || DROP_STATUS_LABEL[featuredDrop.status] || 'The Drop')
+    ? ({ coming_soon: 'Coming Soon', live: featuredDrop.access_required === false ? 'Preorder Open' : 'Private Preorder', released: 'Out Now', closed: 'Preorder Closed' }[status] || DROP_STATUS_LABEL[status] || 'The Drop')
     : 'Coming Soon';
   const href = CONFIG.dropButtonHref || (dropPieces[0] ? `/product/${dropPieces[0].handle}` : '');
-  const cta = CONFIG.dropButtonText && href
+  const btnText = status === 'closed' ? 'View the Pieces' : CONFIG.dropButtonText;
+  const cta = btnText && href
     ? (/^https?:/.test(href)
-      ? <a className="btn" href={href}>{CONFIG.dropButtonText}</a>
-      : <Link className="btn" to={href}>{CONFIG.dropButtonText}</Link>)
+      ? <a className="btn" href={href}>{btnText}</a>
+      : <Link className="btn" to={href}>{btnText}</Link>)
     : null;
 
   return (
@@ -45,7 +47,7 @@ export default function Drop() {
         <div className="wrap" style={{ position: 'relative', zIndex: 1 }}>
           <Reveal className="drop-panel" style={{ marginBottom: 48 }}>
             <div>
-              <span className="eyebrow">{CONFIG.storeUnlockedByCountdown ? 'Open Now' : 'Goes Live'}</span>
+              <span className="eyebrow">{status === 'closed' ? 'Closed' : CONFIG.storeUnlockedByCountdown ? 'Open Now' : 'Goes Live'}</span>
               <h2 data-fx="serpentPupil">One Run. No Restock.</h2>
               {featuredDrop
                 ? (CONFIG.dropDescription && <p>{CONFIG.dropDescription}</p>)

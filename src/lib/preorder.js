@@ -43,6 +43,34 @@ export function campaignLive(c) {
   return true;
 }
 
+/** A 'live' row whose close date has passed reads as 'closed' — the admin
+    may never flip the status, but the window is over either way. */
+export function effectiveStatus(c) {
+  if (c?.status === 'live' && c.closes_at && Date.now() >= Date.parse(c.closes_at)) return 'closed';
+  return c?.status;
+}
+
+/** Every campaign the public can see, keyed by id — so a piece tied to a
+    drop that isn't the current one still knows whether it can be bought. */
+export async function fetchCampaignStates() {
+  if (!hasSupabase) return null;
+  const { data, error } = await supabase.from('preorder_campaigns').select('id, name, status, opens_at, closes_at');
+  if (error) return null;
+  return Object.fromEntries((data || []).map((c) => [c.id, c]));
+}
+
+/** Why a preorder piece can't be bought right now: 'soon' | 'closed' | null.
+    Mirrors create-checkout: a piece whose drop isn't RELEASED sells only
+    while that drop is live. A drop the public can't read (draft/archived)
+    isn't live, so it's closed. Null states (not loaded yet) never block. */
+export function preorderBlock(p, states) {
+  if (!p?.campaignId || !states) return null;
+  const c = states[p.campaignId];
+  if (c?.status === 'released' || campaignLive(c)) return null;
+  if (c && (c.status === 'coming_soon' || (c.status === 'live' && c.opens_at && Date.now() < Date.parse(c.opens_at)))) return 'soon';
+  return 'closed';
+}
+
 const fmtDate = (d, opts = { month: 'short', day: 'numeric' }) =>
   d ? new Date(d.includes('T') ? d : d + 'T00:00:00').toLocaleDateString('en-US', opts) : '';
 

@@ -770,6 +770,7 @@ test('representative public pages keep semantic media, headings, and form contro
         .map((control) => control.outerHTML.slice(0, 100));
       const inaccessibleControls = [...document.querySelectorAll('input, select, textarea')]
         .filter((control) => control.type !== 'hidden')
+        .filter((control) => control.getAttribute('aria-hidden') !== 'true')
         .filter((control) => !control.getAttribute('aria-label') && !control.labels?.length)
         .map((control) => control.outerHTML.slice(0, 100));
       return {

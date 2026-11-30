@@ -23,7 +23,7 @@ import { supabase, hasSupabase } from '../lib/supabase';
 export default function Product() {
   const { handle } = useParams();
   const nav = useNavigate();
-  const { byHandle, products, loading, money, addToCart, setCartOpen, showToast, markViewed, recent, wishlist, toggleWish, CONFIG, campaign, isPreorder } = useStore();
+  const { byHandle, products, loading, money, addToCart, setCartOpen, showToast, markViewed, recent, wishlist, toggleWish, CONFIG, campaign, isPreorder, preorderState } = useStore();
   const p = byHandle(handle);
 
   const [imgIdx, setImgIdx] = useState(0);
@@ -172,6 +172,9 @@ export default function Product() {
   const low = lowStock(p, CONFIG.lowStockThreshold);
   const off = p.compare && p.compare > p.price ? Math.round((1 - p.price / p.compare) * 100) : 0;
   const gone = soldOut(p); // every variant at zero — the run is over
+  const preBlock = preorderState(p); // 'soon' | 'closed' | null — checkout would refuse it
+  // name only the wallets this Stripe account really has switched on
+  const wallets = ['Apple Pay', 'Google Pay', 'Link'].filter((w) => (CONFIG.payMethods || '').includes(w));
   const soldOutSingle = gone || (sel1 && !p.options2 && variantQty(p, sel1, '') === 0);
   const mainImg = mainImgSrc;
 
@@ -250,7 +253,9 @@ export default function Product() {
       // the cart already holds every remaining unit — an honest cap, not an error
       showToast(res.reason === 'maxed'
         ? `That's all ${res.available} in your cart already`
-        : 'That size just sold out');
+        : res.reason === 'preorder_closed' ? 'This preorder has closed'
+          : res.reason === 'preorder_soon' ? "This preorder hasn't opened yet"
+            : 'That size just sold out');
       return;
     }
     showToast(res.capped ? 'Added — that was the last one' : 'Added to cart');
@@ -261,8 +266,9 @@ export default function Product() {
     if (!requireSel()) return;
     const res = addToCart(p.handle, selection[0], selection[1]);
     if (!res.ok && res.reason === 'soldout') { showToast('That size just sold out'); return; }
+    if (!res.ok && res.reason?.startsWith('preorder')) { showToast(res.reason === 'preorder_soon' ? "This preorder hasn't opened yet" : 'This preorder has closed'); return; }
     // EXPRESS: skip the cart + email screen and go straight to Stripe's
-    // secure checkout, where Apple Pay / Google Pay / Link / card all appear.
+    // secure checkout, where the account's wallets (Apple Pay, Link…) and card appear.
     // One tap from here to a wallet purchase. Any hiccup falls back to /cart
     // so the shopper is never stuck (nothing is charged until Stripe confirms).
     if (!hasSupabase) { nav('/cart'); return; }
@@ -348,6 +354,15 @@ export default function Product() {
           )}
           {(() => {
             const pre = isPreorder(p);
+            if (preBlock) {
+              return (
+                <div className="stock-note" role="status">
+                  {preBlock === 'soon'
+                    ? `Preorder opens ${campaign?.opens_at ? opensText(campaign) : 'soon'} — join the list to hear first.`
+                    : 'Preorder closed — this piece was made to order and is no longer available.'}
+                </div>
+              );
+            }
             if (pre && !gone) {
               // preorder truth beats stock language — this item is NOT on a
               // shelf, it is made after the preorder closes
@@ -380,7 +395,9 @@ export default function Product() {
             <div className="includes preorder-panel" data-fx="shedSkin">
               <div className="lbl">Private preorder — {campaign.name}</div>
               <ul>
-                {campaign.opens_at && <li>Preorder {campaignLive(campaign) ? 'opened' : 'opens'} {opensText(campaign)}{campaign.closes_at ? ` · closes ${closesText(campaign)}` : ''}</li>}
+                {campaign.opens_at && <li>{preBlock === 'closed'
+                  ? `Preorder ran ${opensText(campaign)}${campaign.closes_at ? ` – ${closesText(campaign)}` : ''} · now closed`
+                  : <>Preorder {campaignLive(campaign) ? 'opened' : 'opens'} {opensText(campaign)}{campaign.closes_at ? ` · closes ${closesText(campaign)}` : ''}</>}</li>}
                 {!campaign.opens_at && campaign.closes_at && <li>Preorder closes {closesText(campaign)}</li>}
                 {campaign.estimated_production_start && <li>Production begins ~{productionStartText(campaign)}</li>}
                 {shipWindowText(campaign, p) && <li>Estimated shipping: {shipWindowText(campaign, p)}</li>}
@@ -417,9 +434,11 @@ export default function Product() {
               onSizeGuide={() => setSizeGuide(true)} />
           </div>
 
-          {gone ? (
+          {gone || preBlock ? (
             <div className="buy-actions">
-              <button className="btn btn-block" disabled aria-disabled="true">Sold Out</button>
+              <button className="btn btn-block" disabled aria-disabled="true">
+                {preBlock === 'closed' ? 'Preorder Closed' : preBlock === 'soon' ? 'Preorder Opens Soon' : 'Sold Out'}
+              </button>
             </div>
           ) : (
             <div className="buy-actions">
@@ -428,7 +447,7 @@ export default function Product() {
                 <span className="atc-label added" aria-hidden="true">Added ✓</span>
               </button>
               <button className="btn btn-red btn-block" onClick={buyNow} disabled={buying}>
-                {buying ? 'Opening secure checkout…' : 'Buy It Now — Apple Pay / Google Pay'}
+                {buying ? 'Opening secure checkout…' : `Buy It Now${wallets.length ? ` — ${wallets.join(' / ')}` : ''}`}
               </button>
               <button className="btn btn-ghost btn-block btn-sm"
                 onClick={() => { toggleWish(p.handle); }}>
@@ -436,7 +455,7 @@ export default function Product() {
               </button>
             </div>
           )}
-          {!gone && (
+          {!gone && !preBlock && (
             <p className="buy-reassure">
               {buyReassurance(CONFIG)}. Not sure on size?{' '}
               <button type="button" className="link-btn" onClick={() => setSizeGuide(true)}>Check the size guide</button> — easy {CONFIG.returnsDays}-day returns if it’s not right.
@@ -530,7 +549,7 @@ export default function Product() {
       </div>
 
       {p.images.length >= 3 && (
-        <ProductStory product={p} soldOut={gone} priceLabel={money(p.price)} onAdd={add} />
+        <ProductStory product={p} soldOut={gone || Boolean(preBlock)} priceLabel={money(p.price)} onAdd={add} />
       )}
 
       <ProductReviews p={p} />

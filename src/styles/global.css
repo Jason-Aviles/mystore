@@ -903,6 +903,11 @@ h1, h2, h3, .display {
 .pcard .cat { font-size: 9px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--silver); }
 .pcard h3 { font-size: 14px; letter-spacing: 0.05em; margin: 6px 0 8px; font-weight: 700; }
 .pcard h3 a::after { content: ''; position: absolute; inset: 0; }
+/* the stretched title link covers the whole card; media sits ABOVE it so the
+   save / quick-view buttons are reachable, and lets every other click fall
+   through to the link (image click still opens the product) */
+.pcard .media { z-index: 2; pointer-events: none; }
+.pcard .media .wish, .pcard .media .pc-quick { pointer-events: auto; }
 .price { font-weight: 700; font-size: 14px; }
 .price s { color: var(--silver); font-weight: 400; margin-left: 8px; font-size: 12px; }
 .price .off { color: var(--red); font-size: 11px; font-weight: 700; margin-left: 8px; letter-spacing: 0.08em; }

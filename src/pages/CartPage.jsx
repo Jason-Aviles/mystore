@@ -57,7 +57,7 @@ function useShipRates(enabled, country, zip, cart) {
 }
 
 export default function CartPage() {
-  const { cart, byHandle, money, setQty, removeLine, cartTotal, CONFIG, reloadProducts, showToast, campaign, isPreorder } = useStore();
+  const { cart, byHandle, money, setQty, removeLine, cartTotal, CONFIG, reloadProducts, showToast, campaign, isPreorder, preorderState } = useStore();
   const nav = useNavigate();
   const [email, setEmail] = useState('');
   const [optIn, setOptIn] = useState(false); // marketing consent — never pre-checked
@@ -259,11 +259,14 @@ export default function CartPage() {
         <div ref={listRef}>
           {lines.map((l) => (
             <div className="cart-item" key={l.key}>
-              <Link to={`/product/${l.p.handle}`}><img src={l.p.images[0]} alt="" /></Link>
+              <Link to={`/product/${l.p.handle}`} aria-label={l.p.title}><img src={l.p.images[0]} alt="" /></Link>
               <div>
                 <div className="t">{l.p.title}</div>
                 <div className="v">{l.p.optionNames[0]}: {l.o1}{l.o2 ? ` · ${l.p.optionNames[1]}: ${l.o2}` : ''}</div>
-                {isPreorder(l.p) && (
+                {preorderState(l.p) && (
+                  <div className="v line-warn" role="status">{preorderState(l.p) === 'soon' ? "This preorder hasn't opened yet" : 'This preorder has closed'} — remove it to check out</div>
+                )}
+                {isPreorder(l.p) && !preorderState(l.p) && (
                   <div className="v preorder-note">
                     Preorder — made after the preorder closes.{shipWindowText(campaign, l.p) ? ` Est. ship ${shipWindowText(campaign, l.p)}.` : ''}
                   </div>

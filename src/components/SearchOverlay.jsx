@@ -32,6 +32,18 @@ export default function SearchOverlay({ open, onClose }) {
   useEffect(() => { if (open) { setQ(''); setSel(0); } }, [open]);
   useEffect(() => { setSel(0); }, [q]);
 
+  /* focus goes back to whatever opened this (the header button) on close */
+  const opener = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    opener.current = document.activeElement;
+    return () => {
+      const o = opener.current;
+      const a = document.activeElement;
+      if (o?.isConnected && (!a || a === document.body || root.current?.contains(a))) o.focus({ preventScroll: true });
+    };
+  }, [open]);
+
   /* keys + focus trap + scroll lock */
   useEffect(() => {
     if (!open) return;

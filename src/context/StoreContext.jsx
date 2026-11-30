@@ -4,7 +4,7 @@ import { DEFAULT_CONFIG, fetchSiteSettings, previewRequested } from '../lib/conf
 import { supabase as sb, hasSupabase as sbOn } from '../lib/supabase';
 import { mergeHomepage } from '../lib/homeContent';
 import { initMetaPixel, metaTrack } from '../lib/meta';
-import { fetchCurrentCampaign, fetchFeaturedDrop, readUnlock, saveUnlock, isPreorderProduct } from '../lib/preorder';
+import { fetchCurrentCampaign, fetchFeaturedDrop, fetchCampaignStates, readUnlock, saveUnlock, isPreorderProduct, preorderBlock, effectiveStatus } from '../lib/preorder';
 import { MOTION_STORAGE_KEY, readSavedMotionPause, resolveMotionPaused } from '../lib/motionPreference';
 
 const Ctx = createContext(null);
@@ -38,6 +38,7 @@ export function StoreProvider({ children }) {
   const [preview, setPreview] = useState('off');
   const [settingsReady, setSettingsReady] = useState(false); // real admin settings applied
   const [featuredDrop, setFeaturedDrop] = useState(null);
+  const [campaignStates, setCampaignStates] = useState(null); // id → {status, opens_at, closes_at}
   const [clock, setClock] = useState(() => Date.now()); // bumped when a countdown expires
   const [userMotionPaused, setUserMotionPaused] = useState(readSavedMotionPause);
   const [systemReducedMotion, setSystemReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -71,6 +72,11 @@ export function StoreProvider({ children }) {
       featuredDropStatus: d.status,
       ...(L.announcement ? { anncText: L.announcement } : {}),
     };
+    // the saved announcement was written while the preorder was open — once
+    // it closes, the bar says so instead of advertising a shut window
+    if (expired || effectiveStatus(d) === 'closed') {
+      out.anncText = `${L.heading || d.name} · ${cd.expiredText || 'Preorder closed'}`;
+    }
     // countdown hit zero with "unlock the store" on: the gate and the
     // preorder-only lock step aside for everyone, automatically
     if (expired && cd.unlockOnExpiry) {
@@ -122,6 +128,7 @@ export function StoreProvider({ children }) {
     if (motionPaused) document.querySelectorAll('video').forEach((video) => video.pause());
     return () => document.documentElement.classList.remove('motion-paused');
   }, [motionPaused]);
+  useEffect(() => { fetchCampaignStates().then(setCampaignStates).catch(() => {}); }, []);
   useEffect(() => {
     if (featuredDrop && ['coming_soon', 'live'].includes(featuredDrop.status)) { setCampaign(featuredDrop); return; }
     fetchCurrentCampaign().then(setCampaign).catch(() => {});
@@ -156,6 +163,8 @@ export function StoreProvider({ children }) {
     const available = prod ? variantQty(prod, o1, o2) : 0;
     const key = [handle, o1, o2].join('|');
     const inCart = cart.find((l) => l.key === key)?.qty || 0;
+    const blocked = preorderBlock(prod, campaignStates);
+    if (blocked) return { ok: false, reason: blocked === 'soon' ? 'preorder_soon' : 'preorder_closed', available: 0 };
     if (available <= 0) return { ok: false, reason: 'soldout', available: 0 };
     if (inCart >= available) return { ok: false, reason: 'maxed', available, inCart };
     const add = Math.min(qty, available - inCart);
@@ -170,7 +179,7 @@ export function StoreProvider({ children }) {
     });
     metaTrack('AddToCart', prod && { content_ids: [handle], content_name: prod.title, value: prod.price, currency: 'USD' });
     return { ok: true, added: add, capped: add < qty, available };
-  }, [products, cart]);
+  }, [products, cart, campaignStates]);
   const setQty = useCallback((key, qty) => {
     if (qty <= 0) {
       setCart((c) => c.filter((l) => l.key !== key));
@@ -214,6 +223,8 @@ export function StoreProvider({ children }) {
     setUnlocked(true);
   }, [CONFIG.gateRemember]);
   const isPreorder = useCallback((p) => isPreorderProduct(p, campaign), [campaign]);
+  // 'soon' | 'closed' | null — a preorder piece that can't be bought right now
+  const preorderState = useCallback((p) => preorderBlock(p, campaignStates), [campaignStates, clock]); // clock: re-check when the countdown hits zero
   const markSubscribed = useCallback(() => { ls.set('dd_subscribed', 1); setSubscribed(true); }, []);
 
   const showToast = useCallback((msg) => {
@@ -234,12 +245,12 @@ export function StoreProvider({ children }) {
     cart, addToCart, setQty, removeLine, cartCount, cartTotal,
     wishlist, toggleWish, recent, markViewed,
     unlocked, unlock, subscribed, markSubscribed,
-    campaign, isPreorder,
+    campaign, isPreorder, preorderState,
     cartOpen, setCartOpen, quickView, setQuickView, toast, showToast,
     motionPaused, systemReducedMotion, toggleMotion, preview, featuredDrop, settingsReady,
   }), [preview, featuredDrop, settingsReady, products, loading, CONFIG, cart, wishlist, recent, unlocked, subscribed, cartOpen, quickView, toast, motionPaused, systemReducedMotion,
        byHandle, addToCart, setQty, removeLine, cartCount, cartTotal, toggleWish, markViewed,
-       unlock, markSubscribed, showToast, reloadProducts, campaign, isPreorder, toggleMotion]);
+       unlock, markSubscribed, showToast, reloadProducts, campaign, isPreorder, preorderState, toggleMotion]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

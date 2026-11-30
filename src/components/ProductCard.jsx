@@ -6,12 +6,13 @@ import { Heart } from './Icons';
 import Reveal from './Reveal';
 
 export default function ProductCard({ p }) {
-  const { money, wishlist, toggleWish, showToast, setQuickView, CONFIG, isPreorder } = useStore();
+  const { money, wishlist, toggleWish, showToast, setQuickView, CONFIG, isPreorder, preorderState } = useStore();
   const pre = isPreorder(p);
   const wished = wishlist.includes(p.handle);
   const low = lowStock(p, CONFIG.lowStockThreshold); // same threshold the admin set — card and PDP can't disagree
   const off = p.compare && p.compare > p.price ? Math.round((1 - p.price / p.compare) * 100) : 0;
-  const gone = soldOut(p);
+  const preBlock = preorderState(p); // preorder window not open — can't be bought now
+  const gone = soldOut(p) || preBlock === 'closed';
   // honest scarcity: bar length is the real unit count against a full run of 10+
   const stock = totalStock(p);
   const sizes = sizeAvailability(p); // [inStock, total] for single-option products
@@ -26,7 +27,7 @@ export default function ProductCard({ p }) {
         <div className="badges">
           {p.status === 'draft' && <span className="badge draft-badge" title="Only visible in admin preview">Draft</span>}
           {gone
-            ? <span className="badge">Sold out</span>
+            ? <span className="badge">{preBlock === 'closed' ? 'Preorder closed' : 'Sold out'}</span>
             : pre
               ? <span className="badge red">Preorder</span>
               : off > 0 && <span className="badge">Sale −{off}%</span>}
@@ -54,7 +55,7 @@ export default function ProductCard({ p }) {
           {off > 0 && <><s>{money(p.compare)}</s></>}
         </div>
         {gone ? (
-          <div className="run-note">Sold through — never reprinted</div>
+          <div className="run-note">{preBlock === 'closed' ? 'Preorder closed — made to order only' : 'Sold through — never reprinted'}</div>
         ) : pre ? (
           // preorder truth on the card too — never "in stock" language
           <div className="run-note">Made after the preorder closes</div>
