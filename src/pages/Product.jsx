@@ -91,8 +91,9 @@ export default function Product() {
         priceCurrency: 'USD',
         // availability mirrors REAL state — Google must never be told a
         // sold-out run is in stock, or a preorder ships immediately
-        availability: soldOut(p) ? 'https://schema.org/OutOfStock'
-          : (p.campaignId ? 'https://schema.org/PreOrder' : 'https://schema.org/InStock'),
+        // (a closed preorder can't be bought; a released drop's pieces are stock)
+        availability: soldOut(p) || preorderState(p) === 'closed' ? 'https://schema.org/OutOfStock'
+          : (isPreorder(p) || preorderState(p) === 'soon' ? 'https://schema.org/PreOrder' : 'https://schema.org/InStock'),
         url: window.location.href,
       },
       ...(count > 0 && {
@@ -105,7 +106,7 @@ export default function Product() {
     });
     document.head.appendChild(el);
     return () => el.remove();
-  }, [p?.handle]);
+  }, [p?.handle, preorderState, isPreorder]);
 
   useEffect(() => {
     if (p) {
