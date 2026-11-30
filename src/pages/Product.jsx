@@ -17,13 +17,13 @@ import { SHOPIFY_RATING_COUNTS, productAvg, REVIEW_PROVENANCE } from '../lib/rev
 import { saveEmailSignup } from '../lib/marketing';
 import { metaTrack } from '../lib/meta';
 import { fetchDemand, MIN_SHOW } from '../lib/demand';
-import { shipWindowText, productionStartText, closesText, opensText, campaignLive, depositTerms, saveOrderRef, unlockCode } from '../lib/preorder';
+import { isMadeToOrder, shipWindowText, productionStartText, closesText, opensText, campaignLive, depositTerms, saveOrderRef, unlockCode } from '../lib/preorder';
 import { supabase, hasSupabase } from '../lib/supabase';
 
 export default function Product() {
   const { handle } = useParams();
   const nav = useNavigate();
-  const { byHandle, products, loading, money, addToCart, setCartOpen, showToast, markViewed, recent, wishlist, toggleWish, CONFIG, campaign, isPreorder, preorderState } = useStore();
+  const { byHandle, products, loading, money, addToCart, setCartOpen, showToast, markViewed, recent, wishlist, toggleWish, CONFIG, campaign, isPreorder, preorderState, campaignStates } = useStore();
   const p = byHandle(handle);
 
   const [imgIdx, setImgIdx] = useState(0);
@@ -91,9 +91,10 @@ export default function Product() {
         priceCurrency: 'USD',
         // availability mirrors REAL state — Google must never be told a
         // sold-out run is in stock, or a preorder ships immediately
-        // (a closed preorder can't be bought; a released drop's pieces are stock)
+        // (a closed preorder can't be bought; a released drop's pieces are stock;
+        // any other drop's piece is made to order, current campaign or not)
         availability: soldOut(p) || preorderState(p) === 'closed' ? 'https://schema.org/OutOfStock'
-          : (isPreorder(p) || preorderState(p) === 'soon' ? 'https://schema.org/PreOrder' : 'https://schema.org/InStock'),
+          : (isMadeToOrder(p, campaignStates) ? 'https://schema.org/PreOrder' : 'https://schema.org/InStock'),
         url: window.location.href,
       },
       ...(count > 0 && {
@@ -106,7 +107,7 @@ export default function Product() {
     });
     document.head.appendChild(el);
     return () => el.remove();
-  }, [p?.handle, preorderState, isPreorder]);
+  }, [p?.handle, preorderState, campaignStates]);
 
   useEffect(() => {
     if (p) {
@@ -359,7 +360,7 @@ export default function Product() {
               return (
                 <div className="stock-note" role="status">
                   {preBlock === 'soon'
-                    ? `Preorder opens ${campaign?.opens_at ? opensText(campaign) : 'soon'} — join the list to hear first.`
+                    ? `Preorder opens ${campaignStates?.[p.campaignId]?.opens_at ? opensText(campaignStates[p.campaignId]) : 'soon'} — join the list to hear first.`
                     : 'Preorder closed — this piece was made to order and is no longer available.'}
                 </div>
               );

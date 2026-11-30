@@ -28,8 +28,8 @@ export default function ProductCard({ p }) {
           {p.status === 'draft' && <span className="badge draft-badge" title="Only visible in admin preview">Draft</span>}
           {gone
             ? <span className="badge">{preBlock === 'closed' ? 'Preorder closed' : 'Sold out'}</span>
-            : pre
-              ? <span className="badge red">Preorder</span>
+            : pre || preBlock === 'soon'
+              ? <span className="badge red">{preBlock === 'soon' ? 'Coming soon' : 'Preorder'}</span>
               : off > 0 && <span className="badge">Sale −{off}%</span>}
         </div>
         <button
@@ -39,7 +39,7 @@ export default function ProductCard({ p }) {
         >
           <Heart fill={wished} />
         </button>
-        {!gone && <button className="pc-quick" aria-label={`Quick view ${p.title}`} onClick={() => setQuickView(p.handle)}>+</button>}
+        {!gone && !preBlock && <button className="pc-quick" aria-label={`Quick view ${p.title}`} onClick={() => setQuickView(p.handle)}>+</button>}
         <span className="pc-cta" aria-hidden="true">View piece</span>
       </div>
       <div className="info">
@@ -56,6 +56,8 @@ export default function ProductCard({ p }) {
         </div>
         {gone ? (
           <div className="run-note">{preBlock === 'closed' ? 'Preorder closed — made to order only' : 'Sold through — never reprinted'}</div>
+        ) : preBlock === 'soon' ? (
+          <div className="run-note">Preorder opens soon</div>
         ) : pre ? (
           // preorder truth on the card too — never "in stock" language
           <div className="run-note">Made after the preorder closes</div>

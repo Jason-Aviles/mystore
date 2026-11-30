@@ -4,7 +4,7 @@ import { DEFAULT_CONFIG, fetchSiteSettings, previewRequested } from '../lib/conf
 import { supabase as sb, hasSupabase as sbOn } from '../lib/supabase';
 import { mergeHomepage } from '../lib/homeContent';
 import { initMetaPixel, metaTrack } from '../lib/meta';
-import { fetchCurrentCampaign, fetchFeaturedDrop, fetchCampaignStates, readUnlock, saveUnlock, isPreorderProduct, preorderBlock, effectiveStatus } from '../lib/preorder';
+import { fetchCurrentCampaign, fetchFeaturedDrop, fetchCampaignStates, readUnlock, saveUnlock, isPreorderProduct, preorderBlock, effectiveStatus, msToNextBoundary } from '../lib/preorder';
 import { MOTION_STORAGE_KEY, readSavedMotionPause, resolveMotionPaused } from '../lib/motionPreference';
 
 const Ctx = createContext(null);
@@ -73,8 +73,10 @@ export function StoreProvider({ children }) {
       ...(L.announcement ? { anncText: L.announcement } : {}),
     };
     // the saved announcement was written while the preorder was open — once
-    // it closes, the bar says so instead of advertising a shut window
-    if (expired || effectiveStatus(d) === 'closed') {
+    // the drop is CLOSED (status, or live past closes_at) the bar says so.
+    // Not on countdown expiry alone: that countdown may be the one to OPEN.
+    const fresh = { ...d, ...(campaignStates?.[d.id] || {}) };
+    if (effectiveStatus(fresh) === 'closed') {
       out.anncText = `${L.heading || d.name} · ${cd.expiredText || 'Preorder closed'}`;
     }
     // countdown hit zero with "unlock the store" on: the gate and the
@@ -85,7 +87,7 @@ export function StoreProvider({ children }) {
       out.storeUnlockedByCountdown = true;
     }
     return out;
-  }, [settings, featuredDrop, clock]);
+  }, [settings, featuredDrop, clock, campaignStates]);
 
   // re-evaluate the instant the featured countdown reaches zero
   useEffect(() => {
@@ -128,7 +130,23 @@ export function StoreProvider({ children }) {
     if (motionPaused) document.querySelectorAll('video').forEach((video) => video.pause());
     return () => document.documentElement.classList.remove('motion-paused');
   }, [motionPaused]);
-  useEffect(() => { fetchCampaignStates().then(setCampaignStates).catch(() => {}); }, []);
+  /* drop states: refreshed when the tab comes back and every 5 minutes, so
+     an admin opening/closing a drop reaches shoppers mid-visit */
+  useEffect(() => {
+    const load = () => fetchCampaignStates().then((st) => { if (st) setCampaignStates(st); }).catch(() => {});
+    load();
+    const onVis = () => { if (document.visibilityState === 'visible') load(); };
+    document.addEventListener('visibilitychange', onVis);
+    const t = setInterval(load, 5 * 60 * 1000);
+    return () => { document.removeEventListener('visibilitychange', onVis); clearInterval(t); };
+  }, []);
+  // re-evaluate the instant any drop's window opens or closes
+  useEffect(() => {
+    const ms = msToNextBoundary([...Object.values(campaignStates || {}), featuredDrop].filter(Boolean));
+    if (ms == null) return undefined;
+    const t = setTimeout(() => setClock(Date.now()), Math.min(ms + 250, 2147483000));
+    return () => clearTimeout(t);
+  }, [campaignStates, featuredDrop, clock]);
   useEffect(() => {
     if (featuredDrop && ['coming_soon', 'live'].includes(featuredDrop.status)) { setCampaign(featuredDrop); return; }
     fetchCurrentCampaign().then(setCampaign).catch(() => {});
@@ -224,7 +242,7 @@ export function StoreProvider({ children }) {
   }, [CONFIG.gateRemember]);
   const isPreorder = useCallback((p) => isPreorderProduct(p, campaign), [campaign]);
   // 'soon' | 'closed' | null — a preorder piece that can't be bought right now
-  const preorderState = useCallback((p) => preorderBlock(p, campaignStates), [campaignStates, clock]); // clock: re-check when the countdown hits zero
+  const preorderState = useCallback((p) => preorderBlock(p, campaignStates), [campaignStates, clock]); // clock: re-check when a drop window flips
   const markSubscribed = useCallback(() => { ls.set('dd_subscribed', 1); setSubscribed(true); }, []);
 
   const showToast = useCallback((msg) => {
@@ -245,12 +263,12 @@ export function StoreProvider({ children }) {
     cart, addToCart, setQty, removeLine, cartCount, cartTotal,
     wishlist, toggleWish, recent, markViewed,
     unlocked, unlock, subscribed, markSubscribed,
-    campaign, isPreorder, preorderState,
+    campaign, isPreorder, preorderState, campaignStates,
     cartOpen, setCartOpen, quickView, setQuickView, toast, showToast,
     motionPaused, systemReducedMotion, toggleMotion, preview, featuredDrop, settingsReady,
   }), [preview, featuredDrop, settingsReady, products, loading, CONFIG, cart, wishlist, recent, unlocked, subscribed, cartOpen, quickView, toast, motionPaused, systemReducedMotion,
        byHandle, addToCart, setQty, removeLine, cartCount, cartTotal, toggleWish, markViewed,
-       unlock, markSubscribed, showToast, reloadProducts, campaign, isPreorder, preorderState, toggleMotion]);
+       unlock, markSubscribed, showToast, reloadProducts, campaign, isPreorder, preorderState, campaignStates, toggleMotion]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

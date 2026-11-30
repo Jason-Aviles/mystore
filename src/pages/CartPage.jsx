@@ -113,8 +113,10 @@ export default function CartPage() {
   }, { dependencies: [step] });
 
   /* live client-side stock check — catches problems before the server does */
+  // a closed / not-yet-open preorder line counts as unavailable, so the same
+  // banner + fix button handle it and the payment buttons stay locked
   const localShort = lines
-    .map((l) => ({ ...l, available: variantQty(l.p, l.o1, l.o2 || '') }))
+    .map((l) => ({ ...l, blocked: preorderState(l.p), available: preorderState(l.p) ? 0 : variantQty(l.p, l.o1, l.o2 || '') }))
     .filter((l) => l.available < l.qty);
 
   /* one click resolves every unavailable line: clamp to what exists, drop what doesn't */
@@ -248,7 +250,8 @@ export default function CartPage() {
             {problems.map((s) => (
               <li key={s.key}>
                 {(s.title || byHandle(s.handle)?.title || s.handle)} — {[s.option1 || s.o1, s.option2 || s.o2].filter(Boolean).join(' / ')}:{' '}
-                {(s.available ?? 0) <= 0 ? 'sold out' : `only ${s.available} left (you have ${s.requested ?? s.qty})`}
+                {s.blocked === 'closed' ? 'preorder closed' : s.blocked === 'soon' ? "preorder hasn't opened yet"
+                  : (s.available ?? 0) <= 0 ? 'sold out' : `only ${s.available} left (you have ${s.requested ?? s.qty})`}
               </li>
             ))}
           </ul>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { recommendSize } from '../lib/sizeRecommender';
+import useRestoreFocus from '../hooks/useRestoreFocus';
 
 /* Size-guide data — ONE source shared by the /size-guide page and the
    in-page modal, so the two can never drift apart. Measurements are the
@@ -105,6 +106,7 @@ export function UnitToggle({ unit, onChange }) {
 export default function SizeGuideModal({ p, open, onClose, supportEmail, onPickSize }) {
   const [unit, setUnit] = useState('in');
   const root = useRef(null);
+  useRestoreFocus(open, root);
 
   useEffect(() => {
     if (!open) return;

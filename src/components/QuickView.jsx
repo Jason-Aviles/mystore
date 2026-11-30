@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import useRestoreFocus from '../hooks/useRestoreFocus';
 import { useNavigate } from 'react-router-dom';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
@@ -24,6 +25,8 @@ export default function QuickView() {
   const nav = useNavigate();
 
   useEffect(() => { setSel1(null); setSel2(null); }, [quickView]);
+
+  useRestoreFocus(Boolean(p), root);
 
   /* focus trap + esc + scroll lock */
   useEffect(() => {

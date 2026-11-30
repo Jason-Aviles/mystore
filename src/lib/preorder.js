@@ -34,20 +34,20 @@ export const DROP_STATUS_LABEL = {
   draft: 'Draft', coming_soon: 'Upcoming', live: 'Preorder open', released: 'Released', closed: 'Preorder closed', archived: 'Archived',
 };
 
+// the window checks, in ONE place — storefront labels and checkout's
+// campaignLive (checkout-core.ts) must agree on them
+const notOpenYet = (c) => Boolean(c?.opens_at) && Date.now() < Date.parse(c.opens_at);
+const pastClose = (c) => Boolean(c?.closes_at) && Date.now() >= Date.parse(c.closes_at);
+
 /** live = status 'live' AND inside the open/close window right now. */
 export function campaignLive(c) {
-  if (!c || c.status !== 'live') return false;
-  const now = Date.now();
-  if (c.opens_at && now < Date.parse(c.opens_at)) return false;
-  if (c.closes_at && now >= Date.parse(c.closes_at)) return false;
-  return true;
+  return c?.status === 'live' && !notOpenYet(c) && !pastClose(c);
 }
 
 /** A 'live' row whose close date has passed reads as 'closed' — the admin
     may never flip the status, but the window is over either way. */
 export function effectiveStatus(c) {
-  if (c?.status === 'live' && c.closes_at && Date.now() >= Date.parse(c.closes_at)) return 'closed';
-  return c?.status;
+  return c?.status === 'live' && pastClose(c) ? 'closed' : c?.status;
 }
 
 /** Every campaign the public can see, keyed by id — so a piece tied to a
@@ -61,14 +61,32 @@ export async function fetchCampaignStates() {
 
 /** Why a preorder piece can't be bought right now: 'soon' | 'closed' | null.
     Mirrors create-checkout: a piece whose drop isn't RELEASED sells only
-    while that drop is live. A drop the public can't read (draft/archived)
-    isn't live, so it's closed. Null states (not loaded yet) never block. */
+    while that drop is live. A drop missing from states is draft/archived
+    (deleting a drop nulls products.campaign_id), so checkout refuses it
+    too — closed. Null states (not loaded yet) never block. */
 export function preorderBlock(p, states) {
   if (!p?.campaignId || !states) return null;
   const c = states[p.campaignId];
   if (c?.status === 'released' || campaignLive(c)) return null;
-  if (c && (c.status === 'coming_soon' || (c.status === 'live' && c.opens_at && Date.now() < Date.parse(c.opens_at)))) return 'soon';
+  if (c?.status === 'coming_soon' || (c?.status === 'live' && notOpenYet(c))) return 'soon';
   return 'closed';
+}
+
+/** A piece made to order (its drop isn't released) — for "PreOrder" schema
+    and labels, whichever drop it belongs to. */
+export function isMadeToOrder(p, states) {
+  if (!p?.campaignId) return false;
+  const c = states?.[p.campaignId];
+  return c ? c.status !== 'released' : true;
+}
+
+/** ms until the next open/close moment among these campaigns, or null —
+    so the storefront re-evaluates exactly when a window flips. */
+export function msToNextBoundary(campaigns) {
+  const now = Date.now();
+  const next = campaigns.flatMap((c) => [c?.opens_at, c?.closes_at])
+    .map((d) => Date.parse(d || '')).filter((t) => t > now);
+  return next.length ? Math.min(...next) - now : null;
 }
 
 const fmtDate = (d, opts = { month: 'short', day: 'numeric' }) =>

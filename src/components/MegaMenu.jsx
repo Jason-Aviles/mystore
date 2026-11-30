@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import useRestoreFocus from '../hooks/useRestoreFocus';
 import { Link, useNavigate } from 'react-router-dom';
 import gsap from 'gsap';
 import { SplitText } from 'gsap/SplitText';
@@ -30,17 +31,7 @@ export default function MegaMenu({ open, onClose }) {
   const [media, setMedia] = useState(LINKS[1][2]);
   const nav = useNavigate();
 
-  /* focus goes back to whatever opened this (the header button) on close */
-  const opener = useRef(null);
-  useEffect(() => {
-    if (!open) return undefined;
-    opener.current = document.activeElement;
-    return () => {
-      const o = opener.current;
-      const a = document.activeElement;
-      if (o?.isConnected && (!a || a === document.body || root.current?.contains(a))) o.focus({ preventScroll: true });
-    };
-  }, [open]);
+  useRestoreFocus(open, root);
 
   /* focus trap + escape + scroll lock */
   useEffect(() => {

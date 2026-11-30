@@ -656,12 +656,14 @@ export default function usePageMotion(ready, motionPaused = false) {
           const r = media.getBoundingClientRect();
           const px = (e.clientX - r.left) / r.width - 0.5;
           const py = (e.clientY - r.top) / r.height - 0.5;
-          if (Math.abs(px) > 0.5 || Math.abs(py) > 0.5) { onLeave(); return; }
+          if (Math.abs(px) > 0.5 || Math.abs(py) > 0.5) { if (inside) onLeave(); return; }
+          inside = true;
           rx(-py * 12); ry(px * 14);
           gx(px * 120); gy(py * 120);
           glare.style.opacity = 1;
         };
-        function onLeave() { rx(0); ry(0); glare.style.opacity = 0; }
+        let inside = false;
+        function onLeave() { inside = false; rx(0); ry(0); glare.style.opacity = 0; }
         card.addEventListener('mousemove', onMove);
         card.addEventListener('mouseleave', onLeave);
         cleanups.push(() => { card.removeEventListener('mousemove', onMove); card.removeEventListener('mouseleave', onLeave); glare.remove(); });
