@@ -39,11 +39,11 @@ export function applyMeta(m) {
   ld.textContent = JSON.stringify({ '@context': 'https://schema.org', '@graph': m.ld || [] });
 }
 
-export default function useSeo(pathname, products, loading) {
+export default function useSeo(pathname, products, loading, faq) {
   useEffect(() => {
     // a product URL can't be resolved until the catalog arrives — keep the
     // prerendered tags rather than flash a not-found noindex
     if (loading && /^\/(product|collection)\//.test(pathname)) return;
-    applyMeta(metaFor(pathname, products));
-  }, [pathname, products, loading]);
+    applyMeta(metaFor(pathname, products, { faq }));
+  }, [pathname, products, loading, faq]);
 }

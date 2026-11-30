@@ -134,6 +134,22 @@ export function itemListLd(products) {
   };
 }
 
+/** The homepage "Before You Ask" FAQ as FAQPage data — answer engines
+    (ChatGPT, Perplexity, AI Overviews) quote self-contained Q&A directly.
+    Answers may carry markdown links; only their text is kept. */
+export function faqLd(items = []) {
+  const qa = items.filter((i) => i?.question && i?.answer);
+  if (!qa.length) return null;
+  return {
+    '@type': 'FAQPage',
+    mainEntity: qa.map((i) => ({
+      '@type': 'Question',
+      name: i.question,
+      acceptedAnswer: { '@type': 'Answer', text: String(i.answer).replace(/\[([^\]]+)\]\([^)]*\)/g, '$1') },
+    })),
+  };
+}
+
 /** availability: 'InStock' | 'OutOfStock' | 'PreOrder'; rating: { value, count } | null */
 export function productLd(p, { availability = 'InStock', rating = null } = {}) {
   const meta = productMeta(p);
@@ -172,7 +188,7 @@ export function productLd(p, { availability = 'InStock', rating = null } = {}) {
 
 /** Everything a route needs in <head>. Unknown routes fall back to the
     homepage copy with noindex (the client renders the 404). */
-export function metaFor(pathname, products = []) {
+export function metaFor(pathname, products = [], { faq = [] } = {}) {
   const path = pathname.replace(/\/+$/, '') || '/';
   const live = products.filter((p) => (p.status || 'active') === 'active');
 
@@ -199,7 +215,7 @@ export function metaFor(pathname, products = []) {
 
   const page = PAGES[path];
   if (!page) return { ...PAGES['/'], title: `Not Found | ${BRAND}`, path, image: DEFAULT_IMAGE, type: 'website', noindex: true, ld: [] };
-  const ld = path === '/' ? [organizationLd(), websiteLd()]
+  const ld = path === '/' ? [organizationLd(), websiteLd(), faqLd(faq)].filter(Boolean)
     : path === '/shop' ? [breadcrumbLd([['Home', '/'], ['Shop', '/shop']]), itemListLd(live)]
       : [breadcrumbLd([['Home', '/'], [page.title.split(' | ')[0], path]])];
   return { ...page, path, image: DEFAULT_IMAGE, type: 'website', noindex: NOINDEX.includes(path), ld };

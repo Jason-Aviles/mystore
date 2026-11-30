@@ -13,6 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { metaFor, indexablePaths, productLd, abs, SITE_URL, BRAND, COLLECTIONS, NOINDEX } from '../src/lib/seo.js';
 import { normalizeMediaUrl } from '../src/lib/media.js';
+import { DEFAULT_HOMEPAGE } from '../src/lib/homeContent.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
@@ -155,9 +156,13 @@ const stripped = template
 if (!stripped.includes('<div id="root"></div>')) throw new Error('prerender-seo: #root not found in dist/index.html');
 
 const { products, campaigns } = await loadCatalog();
+// the homepage FAQ as the admin published it (site_settings id 1), else defaults
+const faq = await rest('site_settings', 'select=data&id=eq.1')
+  .then((rows) => rows?.[0]?.data?.homepage?.faqItems)
+  .catch(() => null) || DEFAULT_HOMEPAGE.faqItems;
 const routes = [...indexablePaths(products), ...NOINDEX];
 for (const route of routes) {
-  const m = metaFor(route, products);
+  const m = metaFor(route, products, { faq });
   const p = route.startsWith('/product/') ? products.find((x) => `/product/${x.handle}` === route) : null;
   const ld = p ? productLd(p, { availability: availability(p, campaigns), rating: rating(p.handle) }) : null;
   const html = stripped
