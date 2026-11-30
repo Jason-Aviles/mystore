@@ -328,7 +328,7 @@ export default function Settings() {
                       </label>
                       {form[key] && <button type="button" className="btn btn-ghost btn-sm" onClick={() => set(key, '')}>Reset to built-in</button>}
                     </span>
-                    <input type="text" inputMode="url" placeholder="…or paste a video URL" value={form[key] ?? ''}
+                    <input type="text" inputMode="url" aria-label={`${label} — video URL`} placeholder="…or paste a video URL" value={form[key] ?? ''}
                       onChange={(e) => set(key, e.target.value)} style={{ marginTop: 6 }} />
                   </span>
                 ) : type.startsWith('choice:') ? (

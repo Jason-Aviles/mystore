@@ -1540,6 +1540,13 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px
   .admin-side nav a { border-left: none; border-bottom: 2px solid transparent; white-space: nowrap; }
   .admin-side nav a.active { border-bottom-color: var(--red); }
   .admin-side .foot { display: none; }
+  /* row layout: logo + bell must not shrink into each other; the panel
+     drops over the page because the scrolling row would clip it */
+  .admin-side > * { flex-shrink: 0; }
+  .admin-side .logo { white-space: nowrap; }
+  .admin-notif { margin: 0 6px; }
+  .admin-bell { width: auto; white-space: nowrap; }
+  .notif-panel { position: fixed; top: 56px; left: 12px; right: 12px; z-index: 50; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5); }
 }
 
 /* ============================================================

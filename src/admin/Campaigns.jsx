@@ -124,19 +124,19 @@ export default function Campaigns() {
       <form className="admin-form" onSubmit={saveDraft} style={{ marginBottom: 40 }}>
         <div className="row two">
           <div>
-            <label>Subject</label>
-            <input type="text" required value={draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} />
+            <label htmlFor="campaigns-f1">Subject</label>
+            <input id="campaigns-f1" type="text" required value={draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} />
           </div>
           <div>
-            <label>Audience</label>
-            <select value={draft.audience} onChange={(e) => setDraft({ ...draft, audience: e.target.value })}>
+            <label htmlFor="campaigns-f2">Audience</label>
+            <select id="campaigns-f2" value={draft.audience} onChange={(e) => setDraft({ ...draft, audience: e.target.value })}>
               {AUDIENCES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
           </div>
         </div>
         <div>
-          <label>Body (plain text — it is wrapped in the branded HTML template below; unsubscribe added automatically)</label>
-          <textarea rows="7" required value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} />
+          <label htmlFor="campaigns-f3">Body (plain text — it is wrapped in the branded HTML template below; unsubscribe added automatically)</label>
+          <textarea id="campaigns-f3" rows="7" required value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} />
         </div>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
           <button className="btn" type="submit">Save Draft</button>

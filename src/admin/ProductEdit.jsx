@@ -253,52 +253,52 @@ export default function ProductEdit() {
       <form className="admin-form" onSubmit={save}>
         <div className="row two">
           <div>
-            <label>Title</label>
-            <input type="text" required value={p.title} onChange={(e) => set('title', e.target.value)} />
+            <label htmlFor="product-edit-f1">Title</label>
+            <input id="product-edit-f1" type="text" required value={p.title} onChange={(e) => set('title', e.target.value)} />
           </div>
           <div>
-            <label>Handle (URL slug)</label>
-            <input type="text" value={p.handle} placeholder="auto from title"
+            <label htmlFor="product-edit-f2">Handle (URL slug)</label>
+            <input id="product-edit-f2" type="text" value={p.handle} placeholder="auto from title"
               onChange={(e) => set('handle', e.target.value)} disabled={!isNew} />
           </div>
         </div>
         <div>
-          <label>Subtitle</label>
-          <input type="text" value={p.sub} onChange={(e) => set('sub', e.target.value)} />
+          <label htmlFor="product-edit-f3">Subtitle</label>
+          <input id="product-edit-f3" type="text" value={p.sub} onChange={(e) => set('sub', e.target.value)} />
         </div>
         <div className="row three">
           <div>
-            <label>Price (USD)</label>
-            <input type="number" step="0.01" min="0" required value={p.price} onChange={(e) => set('price', e.target.value)} />
+            <label htmlFor="product-edit-f4">Price (USD)</label>
+            <input id="product-edit-f4" type="number" step="0.01" min="0" required value={p.price} onChange={(e) => set('price', e.target.value)} />
           </div>
           <div>
-            <label>Compare-at price</label>
-            <input type="number" step="0.01" min="0" value={p.compare ?? ''} onChange={(e) => set('compare', e.target.value || null)} />
+            <label htmlFor="product-edit-f5">Compare-at price</label>
+            <input id="product-edit-f5" type="number" step="0.01" min="0" value={p.compare ?? ''} onChange={(e) => set('compare', e.target.value || null)} />
           </div>
           <div>
-            <label>Category</label>
-            <select value={p.category} onChange={(e) => set('category', e.target.value)}>
+            <label htmlFor="product-edit-f6">Category</label>
+            <select id="product-edit-f6" value={p.category} onChange={(e) => set('category', e.target.value)}>
               {['bundle', 'jersey', 'pants', 'essentials'].map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
         </div>
         <div className="row three">
           <div>
-            <label>Collection</label>
-            <input type="text" value={p.collection} onChange={(e) => set('collection', e.target.value)} />
+            <label htmlFor="product-edit-f7">Collection</label>
+            <input id="product-edit-f7" type="text" value={p.collection} onChange={(e) => set('collection', e.target.value)} />
           </div>
           <div>
-            <label>Tag (badge)</label>
-            <input type="text" value={p.tag} onChange={(e) => set('tag', e.target.value)} />
+            <label htmlFor="product-edit-f8">Tag (badge)</label>
+            <input id="product-edit-f8" type="text" value={p.tag} onChange={(e) => set('tag', e.target.value)} />
           </div>
           <div>
-            <label>Stripe Payment Link</label>
-            <input type="url" placeholder="https://buy.stripe.com/…" value={p.stripeLink} onChange={(e) => set('stripeLink', e.target.value)} />
+            <label htmlFor="product-edit-f9">Stripe Payment Link</label>
+            <input id="product-edit-f9" type="url" placeholder="https://buy.stripe.com/…" value={p.stripeLink} onChange={(e) => set('stripeLink', e.target.value)} />
             <div className="hint">Buy It Now uses this. Create at dashboard.stripe.com/payment-links.</div>
           </div>
           <div>
-            <label>Packed weight (oz, one unit)</label>
-            <input type="number" min="0" step="0.1" value={p.weightOz ?? ''} placeholder="uses the Shipping default"
+            <label htmlFor="product-edit-f10">Packed weight (oz, one unit)</label>
+            <input id="product-edit-f10" type="number" min="0" step="0.1" value={p.weightOz ?? ''} placeholder="uses the Shipping default"
               onChange={(e) => set('weightOz', e.target.value === '' ? null : Number(e.target.value))} />
             <div className="hint">Folded piece + tissue/tags, weighed on a scale. Drives shipping rates and labels (16 oz = 1 lb). The box is added on the Shipping page.</div>
           </div>
@@ -312,32 +312,32 @@ export default function ProductEdit() {
           ))}
         </div>
         <div>
-          <label>Short pitch (cards / quick view)</label>
-          <textarea rows="2" value={p.short} onChange={(e) => set('short', e.target.value)} />
+          <label htmlFor="product-edit-f11">Short pitch (cards / quick view)</label>
+          <textarea id="product-edit-f11" rows="2" value={p.short} onChange={(e) => set('short', e.target.value)} />
         </div>
         <div>
-          <label>Description (one paragraph per line)</label>
-          <textarea rows="4" value={(Array.isArray(p.desc) ? p.desc : [p.desc]).join('\n')}
+          <label htmlFor="product-edit-f12">Description (one paragraph per line)</label>
+          <textarea id="product-edit-f12" rows="4" value={(Array.isArray(p.desc) ? p.desc : [p.desc]).join('\n')}
             onChange={(e) => set('desc', e.target.value.split('\n'))} />
         </div>
         <div className="row two">
           <div>
-            <label>Materials</label>
-            <textarea rows="2" value={p.materials} onChange={(e) => set('materials', e.target.value)} />
+            <label htmlFor="product-edit-f13">Materials</label>
+            <textarea id="product-edit-f13" rows="2" value={p.materials} onChange={(e) => set('materials', e.target.value)} />
           </div>
           <div>
-            <label>Care</label>
-            <textarea rows="2" value={p.care} onChange={(e) => set('care', e.target.value)} />
+            <label htmlFor="product-edit-f14">Care</label>
+            <textarea id="product-edit-f14" rows="2" value={p.care} onChange={(e) => set('care', e.target.value)} />
           </div>
         </div>
         <div className="row two">
           <div>
-            <label>Fit notes</label>
-            <textarea rows="2" value={p.fit} onChange={(e) => set('fit', e.target.value)} />
+            <label htmlFor="product-edit-f15">Fit notes</label>
+            <textarea id="product-edit-f15" rows="2" value={p.fit} onChange={(e) => set('fit', e.target.value)} />
           </div>
           <div>
-            <label>Model sizing</label>
-            <input type="text" value={p.model} onChange={(e) => set('model', e.target.value)} />
+            <label htmlFor="product-edit-f16">Model sizing</label>
+            <input id="product-edit-f16" type="text" value={p.model} onChange={(e) => set('model', e.target.value)} />
           </div>
         </div>
         <ImageManager images={p.images} onChange={(images) => set('images', images)} />
@@ -355,13 +355,13 @@ export default function ProductEdit() {
             </div>
             <div className="row two">
               <div>
-                <label>Option 1 name</label>
-                <input type="text" value={p.optionNames[0] || ''} onChange={(e) => set('optionNames', [e.target.value, p.optionNames[1]])} />
+                <label htmlFor="product-edit-f17">Option 1 name</label>
+                <input id="product-edit-f17" type="text" value={p.optionNames[0] || ''} onChange={(e) => set('optionNames', [e.target.value, p.optionNames[1]])} />
               </div>
               {p.options2 && (
                 <div>
-                  <label>Option 2 name</label>
-                  <input type="text" value={p.optionNames[1] || ''} onChange={(e) => set('optionNames', [p.optionNames[0], e.target.value])} />
+                  <label htmlFor="product-edit-f18">Option 2 name</label>
+                  <input id="product-edit-f18" type="text" value={p.optionNames[1] || ''} onChange={(e) => set('optionNames', [p.optionNames[0], e.target.value])} />
                 </div>
               )}
             </div>
@@ -371,8 +371,8 @@ export default function ProductEdit() {
           <fieldset className="opt-builder">
             <legend>Colors &amp; sizes</legend>
             <div>
-              <label>Colors (comma-separated — leave blank if it comes in one color)</label>
-              <input type="text" value={colorsText} placeholder="e.g. Black, Bone, Blush"
+              <label htmlFor="product-edit-f19">Colors (comma-separated — leave blank if it comes in one color)</label>
+              <input id="product-edit-f19" type="text" value={colorsText} placeholder="e.g. Black, Bone, Blush"
                 onChange={(e) => setColorsText(e.target.value)} onBlur={() => applyOptions(colorsText, sizesText)} />
             </div>
             {colors.length > 0 && (
@@ -392,8 +392,8 @@ export default function ProductEdit() {
               </div>
             )}
             <div>
-              <label>Sizes (comma-separated)</label>
-              <input type="text" value={sizesText} placeholder="S, M, L, XL"
+              <label htmlFor="product-edit-f20">Sizes (comma-separated)</label>
+              <input id="product-edit-f20" type="text" value={sizesText} placeholder="S, M, L, XL"
                 onChange={(e) => setSizesText(e.target.value)} onBlur={() => applyOptions(colorsText, sizesText)} />
               <div className="size-presets">
                 {SIZE_PRESETS.map(([label, list]) => (
@@ -433,8 +433,8 @@ export default function ProductEdit() {
           <legend>Visibility &amp; preorder</legend>
           <div className="row two">
             <div>
-              <label>Visibility</label>
-              <select value={p.status || 'active'} onChange={(e) => set('status', e.target.value)}>
+              <label htmlFor="product-edit-f21">Visibility</label>
+              <select id="product-edit-f21" value={p.status || 'active'} onChange={(e) => set('status', e.target.value)}>
                 <option value="active">Live — shown on the store</option>
                 <option value="draft">Draft — hidden while you set it up</option>
                 <option value="archived">Archived — retired</option>
@@ -442,8 +442,8 @@ export default function ProductEdit() {
             </div>
             {isLive && (
               <div>
-                <label>Preorder campaign</label>
-                <select value={p.campaignId || ''} onChange={(e) => set('campaignId', e.target.value || null)}>
+                <label htmlFor="product-edit-f22">Preorder campaign</label>
+                <select id="product-edit-f22" value={p.campaignId || ''} onChange={(e) => set('campaignId', e.target.value || null)}>
                   <option value="">Not a preorder — ships from stock</option>
                   {campaigns.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.status})</option>)}
                 </select>
@@ -454,27 +454,27 @@ export default function ProductEdit() {
           {isPreorder && (
             <div className="row three">
               <div>
-                <label>Max per customer</label>
-                <input type="number" min="1" value={p.perCustomerLimit ?? ''} placeholder="no limit"
+                <label htmlFor="product-edit-f23">Max per customer</label>
+                <input id="product-edit-f23" type="number" min="1" value={p.perCustomerLimit ?? ''} placeholder="no limit"
                   onChange={(e) => set('perCustomerLimit', e.target.value === '' ? null : Number(e.target.value))} />
               </div>
               <div>
-                <label>Production cap (all sizes)</label>
-                <input type="number" min="1" value={p.maxPreorderUnits ?? ''} placeholder="no cap"
+                <label htmlFor="product-edit-f24">Production cap (all sizes)</label>
+                <input id="product-edit-f24" type="number" min="1" value={p.maxPreorderUnits ?? ''} placeholder="no cap"
                   onChange={(e) => set('maxPreorderUnits', e.target.value === '' ? null : Number(e.target.value))} />
               </div>
               <div>
-                <label>Ships — from (this piece)</label>
-                <input type="date" value={p.estShipStart || ''} onChange={(e) => set('estShipStart', e.target.value)} />
+                <label htmlFor="product-edit-f25">Ships — from (this piece)</label>
+                <input id="product-edit-f25" type="date" value={p.estShipStart || ''} onChange={(e) => set('estShipStart', e.target.value)} />
               </div>
               <div>
-                <label>Ships — to (this piece)</label>
-                <input type="date" value={p.estShipEnd || ''} onChange={(e) => set('estShipEnd', e.target.value)} />
+                <label htmlFor="product-edit-f26">Ships — to (this piece)</label>
+                <input id="product-edit-f26" type="date" value={p.estShipEnd || ''} onChange={(e) => set('estShipEnd', e.target.value)} />
                 <div className="hint">Blank = the drop’s shipping dates. Use when pieces ship at different times.</div>
               </div>
               <div>
-                <label>Deposit per unit ($)</label>
-                <input type="number" min="0" step="0.01" value={p.deposit ?? ''} placeholder="full price today"
+                <label htmlFor="product-edit-f27">Deposit per unit ($)</label>
+                <input id="product-edit-f27" type="number" min="0" step="0.01" value={p.deposit ?? ''} placeholder="full price today"
                   onChange={(e) => set('deposit', e.target.value === '' ? null : Number(e.target.value))} />
                 <div className="hint">Blank = customer pays in full. Set = they pay this now, you invoice the rest from Preorders.</div>
               </div>
@@ -483,12 +483,12 @@ export default function ProductEdit() {
         </fieldset>
         <div className="row two">
           <div>
-            <label>SEO title</label>
-            <input type="text" value={p.seoTitle || ''} onChange={(e) => set('seoTitle', e.target.value)} />
+            <label htmlFor="product-edit-f28">SEO title</label>
+            <input id="product-edit-f28" type="text" value={p.seoTitle || ''} onChange={(e) => set('seoTitle', e.target.value)} />
           </div>
           <div>
-            <label>SEO description</label>
-            <input type="text" value={p.seoDescription || ''} onChange={(e) => set('seoDescription', e.target.value)} />
+            <label htmlFor="product-edit-f29">SEO description</label>
+            <input id="product-edit-f29" type="text" value={p.seoDescription || ''} onChange={(e) => set('seoDescription', e.target.value)} />
           </div>
         </div>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
